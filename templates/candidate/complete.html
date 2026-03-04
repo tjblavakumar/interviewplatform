@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Interview Complete - Technical Interview Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-body text-center p-5">
+                <div class="mb-4">
+                    <i class="bi bi-check-circle text-success" style="font-size: 4rem;"></i>
+                </div>
+                
+                <h2 class="card-title text-success mb-3">Interview Completed!</h2>
+                <p class="text-muted mb-4">
+                    Thank you for completing the technical interview. Your answers have been submitted successfully.
+                </p>
+                
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Session Summary</h6>
+                                <p class="card-text">
+                                    <strong>Session ID:</strong> <span id="session-id-display">-</span><br>
+                                    <strong>Candidate:</strong> <span id="candidate-name-display">-</span><br>
+                                    <strong>Completed:</strong> <span id="completed-time-display">-</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title">Statistics</h6>
+                                <p class="card-text">
+                                    <strong>Questions Completed:</strong> <span id="questions-completed">0</span><br>
+                                    <strong>Total Time:</strong> <span id="total-time">00:00:00</span><br>
+                                    <strong>Anti-Cheat Events:</strong> <span id="anti-cheat-events">0</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle me-2"></i>Next Steps:</h6>
+                    <ul class="mb-0">
+                        <li>Your results will be reviewed by our technical team</li>
+                        <li>You will be contacted within 3-5 business days</li>
+                        <li>Keep your session ID for reference: <strong id="session-id-final"></strong></li>
+                    </ul>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary btn-lg" id="view-results-btn">
+                        <i class="bi bi-file-text me-2"></i>
+                        View Session Details
+                    </button>
+                    <button class="btn btn-outline-secondary" id="start-new-btn">
+                        <i class="bi bi-plus-circle me-2"></i>
+                        Start New Interview
+                    </button>
+                </div>
+                
+                <div class="mt-4">
+                    <small class="text-muted">
+                        For any questions or technical issues, please contact support.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Session Details Modal -->
+<div class="modal fade" id="results-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Session Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="session-details-content">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Load session data from localStorage or URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id') || 
+                     (localStorage.getItem('currentSession') && 
+                      JSON.parse(localStorage.getItem('currentSession')).sessionId);
+    
+    if (sessionId) {
+        loadSessionSummary(sessionId);
+        displaySessionId(sessionId);
+    }
+    
+    // Event listeners
+    document.getElementById('view-results-btn').addEventListener('click', function() {
+        const sessionId = document.getElementById('session-id-display').textContent;
+        if (sessionId) {
+            loadSessionDetails(sessionId);
+            new bootstrap.Modal(document.getElementById('results-modal')).show();
+        }
+    });
+    
+    document.getElementById('start-new-btn').addEventListener('click', function() {
+        localStorage.removeItem('currentSession');
+        window.location.href = '/';
+    });
+});
+
+async function loadSessionSummary(sessionId) {
+    try {
+        const response = await fetch(`/api/session/${sessionId}/stats`);
+        if (response.ok) {
+            const data = await response.json();
+            
+            document.getElementById('session-id-display').textContent = sessionId;
+            document.getElementById('candidate-name-display').textContent = data.candidate_name;
+            document.getElementById('completed-time-display').textContent = new Date().toLocaleString();
+            document.getElementById('questions-completed').textContent = data.total_questions;
+            document.getElementById('total-time').textContent = formatTime(data.total_time_spent_seconds);
+            document.getElementById('anti-cheat-events').textContent = data.anti_cheat_events;
+        }
+    } catch (error) {
+        console.error('Error loading session summary:', error);
+    }
+}
+
+async function loadSessionDetails(sessionId) {
+    try {
+        const response = await fetch(`/api/session/${sessionId}`);
+        if (response.ok) {
+            const data = await response.json();
+            const content = document.getElementById('session-details-content');
+            
+            content.innerHTML = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Session Information</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>Session ID:</strong></td><td>${data.session_id}</td></tr>
+                            <tr><td><strong>Candidate:</strong></td><td>${data.candidate_name}</td></tr>
+                            <tr><td><strong>Status:</strong></td><td>${data.status}</td></tr>
+                            <tr><td><strong>Created:</strong></td><td>${new Date(data.created_at).toLocaleString()}</td></tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Statistics</h6>
+                        <table class="table table-sm">
+                            <tr><td><strong>Total Questions:</strong></td><td>${data.total_questions}</td></tr>
+                            <tr><td><strong>Total Time:</strong></td><td>${formatTime(data.total_time_spent_seconds)}</td></tr>
+                            <tr><td><strong>Average Time:</strong></td><td>${formatTime(Math.round(data.average_time_per_question))}</td></tr>
+                            <tr><td><strong>Tab Switches:</strong></td><td>${data.total_tab_switches}</td></tr>
+                            <tr><td><strong>Copy/Paste Attempts:</strong></td><td>${data.total_copy_paste_attempts}</td></tr>
+                            <tr><td><strong>Timeouts:</strong></td><td>${data.timeout_count}</td></tr>
+                        </table>
+                    </div>
+                </div>
+                
+                <h6 class="mt-4">Completed Questions</h6>
+                <div id="questions-list">
+                    <!-- Questions will be loaded here -->
+                </div>
+            `;
+            
+            // Load completed questions
+            const questionsResponse = await fetch(`/api/session/${sessionId}/questions/completed`);
+            if (questionsResponse.ok) {
+                const questionsData = await questionsResponse.json();
+                const questionsList = document.getElementById('questions-list');
+                
+                if (questionsData.completed_questions.length > 0) {
+                    questionsData.completed_questions.forEach(question => {
+                        const questionDiv = document.createElement('div');
+                        questionDiv.className = 'card mb-2';
+                        questionDiv.innerHTML = `
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div>
+                                        <h6 class="mb-1">${question.title}</h6>
+                                        <p class="mb-1 text-muted">${question.category}</p>
+                                        <small class="text-muted">
+                                            Submitted: ${new Date(question.submitted_at).toLocaleString()} |
+                                            Time: ${formatTime(question.time_spent_seconds)} |
+                                            ${question.is_timeout ? '<span class="badge bg-warning">Timeout</span>' : '<span class="badge bg-success">Completed</span>'}
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        questionsList.appendChild(questionDiv);
+                    });
+                } else {
+                    questionsList.innerHTML = '<p class="text-muted">No questions completed yet.</p>';
+                }
+            }
+            
+        }
+    } catch (error) {
+        console.error('Error loading session details:', error);
+        document.getElementById('session-details-content').innerHTML = 
+            '<div class="alert alert-danger">Error loading session details.</div>';
+    }
+}
+
+function displaySessionId(sessionId) {
+    document.getElementById('session-id-display').textContent = sessionId;
+    document.getElementById('session-id-final').textContent = sessionId;
+}
+
+function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+    
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+</script>
+{% endblock %}

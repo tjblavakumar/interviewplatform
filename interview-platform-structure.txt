@@ -1,0 +1,36 @@
+interview-platform/
+├── README.md
+├── requirements.txt
+├── main.py
+├── database/
+│   ├── __init__.py
+│   ├── models.py
+│   ├── db.py
+│   └── sample_data.py
+├── routers/
+│   ├── __init__.py
+│   ├── session.py
+│   ├── question.py
+│   └── admin.py
+├── services/
+│   ├── __init__.py
+│   ├── question_generator.py
+│   └── anti_cheat.py
+├── static/
+│   ├── css/
+│   │   └── style.css
+│   ├── js/
+│   │   ├── editor.js
+│   │   ├── timer.js
+│   │   └── anti-cheat.js
+│   └── lib/
+│       └── codemirror.min.js
+└── templates/
+    ├── base.html
+    ├── candidate/
+    │   ├── start.html
+    │   ├── question.html
+    │   └── complete.html
+    └── admin/
+        ├── dashboard.html
+        └── session_detail.html

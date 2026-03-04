@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Start Interview - Technical Interview Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <h2 class="card-title">Technical Interview</h2>
+                    <p class="text-muted">Data Engineering Assessment</p>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6><i class="bi bi-info-circle me-2"></i>Instructions:</h6>
+                    <ul class="mb-0">
+                        <li>Enter your name to start the interview</li>
+                        <li>You will have 15 minutes per question</li>
+                        <li>Questions will be randomized and parameterized</li>
+                        <li>Copy/paste operations are monitored</li>
+                        <li>Tab switches are logged</li>
+                    </ul>
+                </div>
+                
+                <form id="start-form" class="needs-validation" novalidate>
+                    <div class="mb-3">
+                        <label for="candidate-name" class="form-label">Your Name</label>
+                        <input type="text" class="form-control" id="candidate-name" 
+                               placeholder="Enter your full name" required>
+                        <div class="invalid-feedback">
+                            Please enter your name.
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="category-select" class="form-label">Preferred Category (Optional)</label>
+                                <select class="form-select" id="category-select">
+                                    <option value="">Any category</option>
+                                    <option value="python">Python</option>
+                                    <option value="shell">Shell Scripting</option>
+                                    <option value="terraform">Terraform</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Time Limit</label>
+                                <div class="input-group">
+                                    <input type="text" class="form-control" value="15 minutes" disabled>
+                                    <span class="input-group-text">
+                                        <i class="bi bi-clock me-1"></i>
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-play-circle me-2"></i>
+                            Start Interview
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="text-center mt-3">
+                    <small class="text-muted">
+                        By starting, you agree to our monitoring and anti-cheat policies.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Session Info Modal -->
+<div class="modal fade" id="session-modal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Interview Started</h5>
+            </div>
+            <div class="modal-body">
+                <p>Your interview session has been created successfully!</p>
+                <div class="alert alert-success">
+                    <strong>Session ID:</strong> <span id="session-id-display"></span>
+                </div>
+                <p class="text-muted small">
+                    Keep this session ID in case you need to resume your interview.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" id="proceed-btn">
+                    <i class="bi bi-arrow-right me-2"></i>
+                    Continue to Question
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('start-form');
+    const sessionModal = new bootstrap.Modal(document.getElementById('session-modal'));
+    const sessionIdDisplay = document.getElementById('session-id-display');
+    const proceedBtn = document.getElementById('proceed-btn');
+    
+    form.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const candidateName = document.getElementById('candidate-name').value.trim();
+        const category = document.getElementById('category-select').value;
+        
+        if (!candidateName) {
+            return;
+        }
+        
+        try {
+            // Create session
+            const response = await fetch('/api/session/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: new URLSearchParams({
+                    candidate_name: candidateName
+                })
+            });
+            
+            if (!response.ok) {
+                throw new Error('Failed to create session');
+            }
+            
+            const data = await response.json();
+            
+            // Display session info
+            sessionIdDisplay.textContent = data.session_id;
+            sessionModal.show();
+            
+            // Store session info in localStorage
+            localStorage.setItem('currentSession', JSON.stringify({
+                sessionId: data.session_id,
+                candidateName: data.candidate_name,
+                category: category
+            }));
+            
+            // Proceed to question when button is clicked
+            proceedBtn.onclick = function() {
+                window.location.href = `/question?session_id=${data.session_id}`;
+            };
+            
+        } catch (error) {
+            console.error('Error:', error);
+            if (window.showToast) {
+                window.showToast('Failed to start interview. Please try again.', 'danger');
+            }
+        }
+    });
+});
+</script>
+{% endblock %}
